@@ -74,6 +74,9 @@ and the migrated `_substrate/web-llm/` and `_substrate/nets/`. These are tagged
 
 ### Auditable policy learning
 
+The [incomplete-information ML primer](incomplete-information-ml-primer.md) starts with simultaneous
+game-engine decisions and follows a learned opponent through search, training, evaluation, and
+browser deployment.
 [Auditable Policy Learning](auditable-policy-learning.md) connects execution authority,
 authorized observations, candidate coverage, feature design, outcome-driven updates, and
 reproducible evaluation. It includes a sourced architecture and exercises with expected evidence.

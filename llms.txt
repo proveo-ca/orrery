@@ -30,6 +30,7 @@ Prefer the linked sources below over rendered `.svg` files. For a single pre-exp
 - [Study map](_spec/overview/study-map.vega.json): build-side -- same tiers on encoding depth x autonomy
 
 ## Study guides
+- [Incomplete-Information ML Primer](_spec/study-cases/incomplete-information-ml-primer.md): simultaneous game mechanics, search and learning methods, paired Elo gates, and browser deployment
 - [Auditable Policy Learning](_spec/study-cases/auditable-policy-learning.md): execution authority, authorized inputs, feature design, learning, and evaluation evidence
 - [Policy Learning Decision Workbook](_spec/study-cases/auditable-policy-learning-decisions.md): legitimate alternatives, parameter domains, illustrative recipes, and evidence obligations
 

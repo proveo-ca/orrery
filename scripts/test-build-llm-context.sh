@@ -217,6 +217,45 @@ cmp -s "$TMP/llms.txt" "$TMP/llms.without-workbook" || die "workbook removal cha
 cmp -s "$TMP/llms-full.txt" "$TMP/llms-full.without-workbook" || die "workbook removal changed other digest content"
 pass "workbook discovery, exact embedding, ordering, regeneration, standalone presence, and removal"
 
+# Optional engine-first primer coverage.
+primer='_spec/study-cases/incomplete-information-ml-primer.md'
+cp "$TMP/llms.txt" "$TMP/llms.without-primer"
+cp "$TMP/llms-full.txt" "$TMP/llms-full.without-primer"
+printf '# Machine learning for incomplete-information games\n\nfixture: α + fog\none parent per turn\n\n' >"$TMP/$primer"
+printf '# Policy Learning Decision Workbook\n' >"$TMP/$workbook"
+bash "$SUT" >/dev/null
+[[ "$(grep -F -c "]($primer)" "$TMP/llms.txt")" -eq 1 ]] || die "primer must appear once in curated index"
+[[ "$(grep -c '^## Study guides$' "$TMP/llms.txt")" -eq 1 ]] || die "primer must share the guide heading"
+awk -v primer="]($primer)" -v guide="]($guide)" -v workbook="]($workbook)" \
+  'index($0, primer) { p=NR } index($0, guide) { g=NR } index($0, workbook) { w=NR }
+   END { exit(p > 0 && g > p && w > g ? 0 : 1) }' "$TMP/llms.txt" || die "the primer must precede the guide and workbook in the index"
+[[ "$(grep -Fx -c "FILE: $primer" "$TMP/llms-full.txt")" -eq 1 ]] || die "primer must be embedded once"
+awk -v primer="FILE: $primer" -v guide="FILE: $guide" -v workbook="FILE: $workbook" \
+  '$0 == primer { p=NR } $0 == guide { g=NR } $0 == workbook { w=NR }
+   END { exit(p > 0 && g > p && w > g ? 0 : 1) }' "$TMP/llms-full.txt" || die "the primer must precede the guide and workbook in the digest"
+body_start="$(awk -v marker="FILE: $primer" '$0 == marker { print NR + 3; exit }' "$TMP/llms-full.txt")"
+body_end="$(awk -v start="$body_start" 'NR >= start && length($0) == 72 && $0 ~ /^=+$/ { print NR - 3; exit }' "$TMP/llms-full.txt")"
+[[ -n "$body_end" ]] || die "primer has no following digest boundary"
+sed -n "${body_start},${body_end}p" "$TMP/llms-full.txt" >"$TMP/primer.embedded"
+cmp -s "$TMP/$primer" "$TMP/primer.embedded" || die "primer bytes or trailing newlines changed"
+cp "$TMP/llms.txt" "$TMP/llms.with-primer"
+cp "$TMP/llms-full.txt" "$TMP/llms-full.with-primer"
+bash "$SUT" >/dev/null
+cmp -s "$TMP/llms.txt" "$TMP/llms.with-primer" || die "primer index regeneration changed bytes"
+cmp -s "$TMP/llms-full.txt" "$TMP/llms-full.with-primer" || die "primer digest regeneration changed bytes"
+mv "$TMP/$guide" "$TMP/guide.saved"
+rm "$TMP/$workbook"
+bash "$SUT" >/dev/null
+[[ "$(grep -c '^## Study guides$' "$TMP/llms.txt")" -eq 1 ]] || die "primer alone must retain the guide heading"
+[[ "$(grep -F -c "]($primer)" "$TMP/llms.txt")" -eq 1 ]] || die "primer alone must retain its link"
+[[ "$(grep -Fx -c "FILE: $primer" "$TMP/llms-full.txt")" -eq 1 ]] || die "primer alone must remain embedded"
+mv "$TMP/guide.saved" "$TMP/$guide"
+rm "$TMP/$primer"
+bash "$SUT" >/dev/null
+cmp -s "$TMP/llms.txt" "$TMP/llms.without-primer" || die "primer removal changed other index content"
+cmp -s "$TMP/llms-full.txt" "$TMP/llms-full.without-primer" || die "primer removal changed other digest content"
+pass "primer discovery, exact embedding, ordering, regeneration, standalone presence, and removal"
+
 # Contribution workflow coverage.
 contribution='CONTRIBUTING.md'
 grep -q '^## Contribute$' "$TMP/llms.txt" && die "absent contribution guide must not emit a section" || true

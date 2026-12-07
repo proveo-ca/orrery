@@ -99,6 +99,7 @@ md_core=(
   _spec/study-cases/README.md
   _spec/study-cases/summary.md
   _spec/study-cases/context-and-retrieval.md
+  _spec/study-cases/incomplete-information-ml-primer.md
   _spec/study-cases/auditable-policy-learning.md
   _spec/study-cases/auditable-policy-learning-decisions.md
   _spec/study-cases/2-single-prompts/discovery/how-to-query.md
@@ -208,8 +209,13 @@ HDR
 
 llms+="$context_navigation"
 
-if [[ -f _spec/study-cases/auditable-policy-learning.md || -f _spec/study-cases/auditable-policy-learning-decisions.md ]]; then
+if [[ -f _spec/study-cases/incomplete-information-ml-primer.md ||
+      -f _spec/study-cases/auditable-policy-learning.md ||
+      -f _spec/study-cases/auditable-policy-learning-decisions.md ]]; then
   llms+='## Study guides'$'\n'
+  if [[ -f _spec/study-cases/incomplete-information-ml-primer.md ]]; then
+    llms+='- [Incomplete-Information ML Primer](_spec/study-cases/incomplete-information-ml-primer.md): simultaneous game mechanics, search and learning methods, paired Elo gates, and browser deployment'$'\n'
+  fi
   if [[ -f _spec/study-cases/auditable-policy-learning.md ]]; then
     llms+='- [Auditable Policy Learning](_spec/study-cases/auditable-policy-learning.md): execution authority, authorized inputs, feature design, learning, and evaluation evidence'$'\n'
   fi

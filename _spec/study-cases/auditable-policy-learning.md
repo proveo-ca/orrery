@@ -12,6 +12,8 @@ The contracts below describe a teaching architecture. The learning recipe is an 
 
 [Diagram source](6-post-training/auditable-policy-learning.puml) · [Capability ladder](README.md) · [Authoring conventions](../CONTRIBUTING.md)
 
+Use the [incomplete-information ML primer](incomplete-information-ml-primer.md) to follow these
+contracts from a simultaneous-turn game engine to a playable learned opponent.
 Use the [decision workbook](auditable-policy-learning-decisions.md) to compare ownership, quota, provenance, optimizer, curriculum, supervision, and publication options with their evidence obligations.
 
 ## Execution contract: a policy proposes; the host authorizes

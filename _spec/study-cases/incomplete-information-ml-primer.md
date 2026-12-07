@@ -1,0 +1,195 @@
+# Machine learning for incomplete-information games
+
+*Abstract:* An engine-first primer on building, training, evaluating, and deploying a learned
+opponent for a game with simultaneous planning and incomplete information.
+*URL:* [OpenSpiel](https://arxiv.org/abs/1908.09453), [Expert Iteration](https://arxiv.org/abs/1705.08439),
+[Statistical reporting in deep reinforcement learning](https://arxiv.org/abs/2108.13264).
+
+Expected background is state machines and basic probability. Work through the sections to define a
+valid observation and action contract, choose a training objective, and test a frozen policy against
+an actual comparator. The examples are hypothetical.
+
+## Start with the game engine
+
+At the beginning of each decision window, freeze one authoritative parent state. Derive each
+player's observation from that parent and their authorized history. For example, each player in a
+fogged grid game sees their own resources and currently visible cells. A remembered sighting has a
+last-seen time. Keep known-empty cells, unknown cells, and remembered sightings distinct.
+
+```text
+turn-open parent + each player's authorized history
+    → separate observations → separate proposed queues
+    → atomic admission and debit → joint settlement
+    → authoritative outcome and replay events
+```
+
+Validate each proposed queue against the engine rules and the complete resource vector. Stage
+actions and debits before publishing them. A failed check rejects the whole queue and leaves the
+ledger intact. Where players have separate budgets, validate them independently from the common
+parent. The engine then merges admitted queues in a defined order, assigns event identifiers, and
+resolves their interaction. A legal intent can still fail to take effect during settlement. A
+player's plan and its resource debit become observable only through the game's disclosure rules.
+[Execution contract](auditable-policy-learning.md#execution-contract-a-policy-proposes-the-host-authorizes)
+
+Replay the actual ordered events from a known parent. Match recorded inputs to decision windows,
+including explicit empty queues. The engine may emit several events within one turn without
+opening another planning window. Validate the outcome and final turn after decoding. A game-rule
+turn limit can produce a terminal outcome. An importer that exceeds a record-size bound should
+report an import failure before writing an incomplete game. Count settled turns separately from
+frames, including in Review. A separate training importer may retain validated prefix examples
+when rules drift prevents replay of a whole game. Record the divergence and distinguish the label
+from a verified terminal outcome. Test a decisive finish at the import boundary and a record above it.
+
+### Test the information available to planning
+
+Fix the observation history and random stream, then vary hidden units, resources, the opposing
+queue, and any future replay data. Require the same memory, candidates, ordering, features,
+scores, legality masks, and decision. Include a visible change as a positive control. A policy
+that receives an allowlisted view can still infer private facts from an authoritative candidate
+filter or rejection detail. Keep model-facing eligibility and diagnostic feedback within the
+recipient's knowledge. Check actual legality at admission.
+[Information boundary](auditable-policy-learning.md#information-boundary-unknown-is-not-false)
+
+## Build a baseline and bound its search
+
+Start with a deterministic heuristic baseline. List the intents and combinations that the
+candidate generator can produce. A ranker can learn to prefer a promotion plan only if that plan
+appears in the candidate set and the supplied features can distinguish it. Measure coverage of
+important plan families, the effects of each quota, duplicate keys, and work before pruning.
+[Candidate quotas and feature scope](auditable-policy-learning-decisions.md#2-candidate-quotas-coverage-policy-and-work-accounting)
+
+A staged search scores inexpensive candidate groups, keeps a bounded shortlist, and spends more
+time on their plausible replies. Pin tie-breaking and compare with an exhaustive small fixture to
+see which plans pruning loses. A factored policy can propose action components when enumeration
+becomes expensive. It still needs a way to build and validate complete queues. A learned leaf value
+can replace the hand-weighted evaluator while the rest of the search stays fixed.
+
+Simultaneous search considers joint actions and player-specific information. A bounded search can
+sample hidden states conditional on authorized evidence and average scores across plausible
+replies. Keep the simulated opponent within its own observation. Examine the selected action across
+samples. A policy that chooses a different first action for each hidden state would require knowing
+which state is real. The same issue can arise at later choices even if the first action is shared.
+Use an information-set method when this materially affects the policy. Compare approximation
+quality at the same planning budget.
+[OpenSpiel](https://arxiv.org/abs/1908.09453)
+
+An external engine built for a different game can serve as a scoring adapter. Define how each
+candidate projects into its input format, whose perspective the score uses, and when the projection
+must decline. A sequential engine may need a synthetic side to move and may reject positions
+admitted by the source game. Record projection refusals and evaluation coverage. Keep the
+source game's settlement and outcome authoritative. An evaluator native to the source observation
+can represent private-information beliefs and economy or resource rules explicitly.
+
+## Match the learning method to the objective
+
+| Method | Training signal and decision | Evidence to check |
+| --- | --- | --- |
+| Imitation | Learn a fixed teacher's or human cohort's move distribution. Use when agreement with that behavior is the goal. | Held-out agreement by cohort and observation type. For strength claims, play the resulting policy. [Maia](https://arxiv.org/abs/2006.01855) |
+| Search distillation | Fit a fast proposer to a bounded search's preferred candidates or distribution. Collect states reached by the learner when the teacher's trajectories give poor coverage. | Candidate recall, agreement with the search, and head-to-head strength and latency under the deployment clock. [Expert Iteration](https://arxiv.org/abs/1705.08439) · [DAgger](https://arxiv.org/abs/1011.0686) |
+| Outcome value | Predict terminal return from authorized features at a leaf. Freeze the policy while testing a new value fit. | Hold out entire games and openings. Check predictive loss and test actual plan selection with and without the new leaf. [AlphaZero](https://arxiv.org/abs/1712.01815) |
+| Self-play | Generate new experience against the same policy or a pool of frozen versions and baselines. Select outcomes, search targets, or rewards as the update signal. | Diverse games, actual parameter updates, and fresh comparisons against frozen external baselines. [AlphaZero](https://arxiv.org/abs/1712.01815) |
+| Reinforcement learning from human feedback | Collect human ratings or comparisons of plans or trajectories. Use the inferred reward or feedback in a reinforcement-learning update. | Show the judgments, the reward or update that uses them, retained checks for game strength, and held-out tests for the preference objective. [Deep reinforcement learning from human preferences](https://arxiv.org/abs/1706.03741) |
+
+Anchor the first trial to a shipped heuristic. Qualify a bounded search before paying to train a
+surrogate. Then test the proposer and value changes separately. In a three-way ladder, play each
+challenger against the baseline and against the other challenger. A surrogate can improve on the
+baseline and still lose to its search teacher. Use the observed strength and latency to select
+which version to ship. Keep the last qualified artifact if a follow-up misses its predeclared gate.
+
+Self-play supplies experience once the engine, observations, and opponents produce useful
+trajectories. Split by opening family or starting configuration and keep separate seeds for
+environment, opponent, and policy randomness. Ensure the dataset contains more than repeat runs
+of the same opening. Run a small learning curve before scaling to detect saturation or
+regression. Record the reward, perspective, and target. Terminal win, draw, and loss can train a
+value head. Shaping with material or resources changes the objective and warrants its own ablation.
+Training can read terminal outcomes as labels. Runtime inference reads authorized features from the
+decision window. [Statistical reporting in deep reinforcement learning](https://arxiv.org/abs/2108.13264)
+
+A human play trial can assess the experience of a qualified opponent and gather candidate training
+examples. Maia's published objective is predicting human chess moves at different ratings.
+Imitation, terminal-outcome training, and preference optimization answer different questions.
+Use method names for the actual update that produced the released weights. [Maia](https://arxiv.org/abs/2006.01855) ·
+[Deep reinforcement learning from human preferences](https://arxiv.org/abs/1706.03741)
+
+## Qualify the frozen opponent
+
+Reserve a held-out panel of distinct openings and initial resource configurations. Play each
+opening twice with colors exchanged. Separate warm-up games from rated games. Predeclare the
+schedule, comparable clocks, eligibility criteria, decision threshold, and treatment of draws.
+One illustrative superiority gate requires every pair to complete with zero disallowed fallbacks
+and the lower bound of the paired Elo interval to exceed zero. Use a fresh panel for confirmation
+after tuning a model, adapter, or clock. [Fishtest FAQ](https://github.com/official-stockfish/fishtest/wiki/Fishtest-FAQ) ·
+[Statistical reporting in deep reinforcement learning](https://arxiv.org/abs/2108.13264)
+
+Account for every scheduled game with an authoritative win, draw, loss, or a distinct incomplete or
+ineligible status. For a complete eligible head-to-head panel, score wins as one, draws as one
+half, and losses as zero. With mean score $s$, the logistic Elo estimate is
+$400\log_{10}(s/(1-s))$ for $0<s<1$. Resample opening pairs as units for an interval
+when pairs are independently sampled. Finite all-win or all-loss panels still require uncertainty
+reporting. Adjust for multiple comparisons when one experiment tests several superiority claims.
+Keep pair counts, relative score, and planning latency together. The estimate applies to the
+entrants, opening distribution, and budget under test. [Fishtest FAQ](https://github.com/official-stockfish/fishtest/wiki/Fishtest-FAQ) ·
+[Statistical reporting in deep reinforcement learning](https://arxiv.org/abs/2108.13264)
+
+Give each planner the same elapsed time budget from observation through candidate generation,
+feature encoding, search, runtime or process I/O, and final choice. Track complete decision latency
+and any separately measured startup. Predeclare minimum comparator exposure. For an engine feed,
+an example criterion requires each pair to include a turn where the real engine's scores for two
+distinct valid projections contribute to ranking. Measure how often this occurs across all turns.
+Apply the exposure rule to the scheduled panel. If it fails, report the panel and withhold the
+strength claim so the comparison cannot depend on a selected subset of exposed openings.
+Count replies that arrive too late, projection failures, adapter failures, and fallback uses.
+Reject stale responses before they can reach another turn. A product can use heuristic fallback for
+playability. Track that route separately when attributing strength to the learned policy.
+
+Freeze the rules, observation and feature order, candidate generator and tie-breaking, model
+bytes, training data identity, recipe, runtime, comparator executable and options, and the
+evaluation protocol. Keep expected trial IDs, timings, eligibility decisions, outcome, and
+replay identity together. Export wins, draws, and losses from the actual executions. Validate
+replay decoding against the settled game. Digests establish byte identity against known inputs.
+Reproduction also requires access to those inputs, and independent execution tests the result.
+[W3C PROV](https://www.w3.org/TR/prov-overview/) ·
+[Reproducibility and provenance](auditable-policy-learning.md#reproducibility-and-provenance-freeze-more-than-a-seed)
+
+## Deploy the same planner
+
+| Option | Use and release condition |
+| --- | --- |
+| CPU worker | Run a compact numeric scorer off the UI thread. Check fixed-input parity, memory and startup cost, and live decision latency. [HTML Workers](https://html.spec.whatwg.org/multipage/workers.html) |
+| Custom WebGPU | Compile the numeric scoring path as a shader where batching or matrix operations justify device overhead. WGSL offers `f32` and optional `f16`. Porting a Float64 artifact needs a precision choice and validation of scores, tie behavior, and selected queues. [WGSL](https://www.w3.org/TR/WGSL/) |
+| WebLLM | Use the WebLLM runtime when the model has a compatible compiled graph, parameters, and inference interface. For a custom numeric planner, qualify the required model integration and prove it uses the intended weights in live play. [WebLLM](https://github.com/mlc-ai/web-llm) |
+
+A worker isolates scheduling and can run either CPU or GPU code. Bind each request and response to
+the match and decision window. On resume, reconstruct authorized memory and re-plan from the
+current turn parent. Exercise expired plans, early submission, worker failure, and restoration
+from a saved match. A saved opponent label should identify the configured policy. Per-turn
+provenance should show which planner actually selected the queue.
+[HTML Workers](https://html.spec.whatwg.org/multipage/workers.html)
+
+Verify GPU paths at three boundaries. At build time, capture the model and binary or shader
+artifact, backend target, and numeric format. On the execution host, verify the actual driver and
+device exposed to the runtime, including container GPU access or browser adapter capabilities as
+applicable. In a real game context, run known inputs, verify the intended artifact and backend
+actually execute, compare decisions against a reference, and check latency and fallback. Start the
+browser check from the endpoint and profile used for play. A development server listening on a port
+establishes reachability within that environment. A WebGPU adapter or container device listing
+establishes availability. Actual inference and selected queues supply the execution evidence.
+[WebLLM](https://github.com/mlc-ai/web-llm) · [CUDA compatibility](https://docs.nvidia.com/deploy/cuda-compatibility/index.html) ·
+[Docker GPU access](https://docs.docker.com/engine/containers/resource_constraints/)
+
+## Exercises and assurance limits
+
+| Exercise | Expected evidence |
+| --- | --- |
+| Change a concealed piece and the unseen opponent queue while keeping authorized history fixed. | Decision traces agree. A visible change affects the intended feature or candidate. |
+| Make the final action in a queued plan exceed one resource balance. | Rejection preserves the previous queue and every balance. Both players planned from the same parent. |
+| Replay a decisive game with an extra settlement event and a record that exceeds the parser bound. | Settlement preserves the correct turn count. The decisive replay preserves the terminal result. The oversized record reports failure without an imported prefix. |
+| Remove a candidate family from search and fit the same value model. | Coverage exposes the missing family. The model's scores can only change the ranking of supplied candidates. |
+| Plan a color-paired tournament and make one feed reply arrive after its deadline. | The reply cannot affect later requests. The schedule accounts for both games. The gate reflects the declared exposure and failure criteria. |
+| Run the same frozen fixture on a CPU worker and the target GPU runtime, then resume a game. | Artifact identity, near-tie decisions, selected queues, and runtime provenance are visible. The resumed match uses the current parent's authorized history. |
+
+Each exercise supports a finite contract claim. A comparable-play strength claim needs the paired
+evaluation. A human preference claim needs human judgments. A browser deployment claim needs an
+actual game under the target runtime. Continue with the execution and training contracts in
+[Auditable Policy Learning](auditable-policy-learning.md) and experiment alternatives in the
+[decision workbook](auditable-policy-learning-decisions.md).
