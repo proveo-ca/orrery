@@ -144,6 +144,8 @@ Prefer the linked sources below over rendered `.svg` files. For a single pre-exp
 ## Study-cases -- Level 6 (post-training)
 - [Auditable Policy Learning — Execution, Information, and Evidence](_spec/study-cases/6-post-training/auditable-policy-learning.puml): Level 6
 - [Harness trajectory flywheel (L4 → L6)](_spec/study-cases/6-post-training/harness-trajectory-flywheel.puml): Level 6
+- [Paired promotion gate for a learned opponent](_spec/study-cases/6-post-training/paired-policy-promotion.puml): Level 6
+- [Choose a policy training method](_spec/study-cases/6-post-training/policy-training-choice.puml): Level 6
 - [Reinforcement Fine-Tuning Pipeline (RFT)](_spec/study-cases/6-post-training/reinforcement-fine-tuning-pipeline.puml): Level 6
 - [RL with Verifiable Rewards (RLVR)](_spec/study-cases/6-post-training/rl-verifiable-rewards.puml): Level 6
 - [Self-Adapting Model (SEAL)](_spec/study-cases/6-post-training/self-adapting-model.puml): Level 6

@@ -80,6 +80,29 @@ admitted by the source game. Record projection refusals and evaluation coverage.
 source game's settlement and outcome authoritative. An evaluator native to the source observation
 can represent private-information beliefs and economy or resource rules explicitly.
 
+### A shortcut under fog
+
+You have one move. The **detour** earns 1 point. The **shortcut** earns 3 points if clear and
+loses 1 point if guarded. Both actions are available from the observation. You hear an alarm or
+silence before choosing. The engine knows whether there is a guard.
+
+Imagine eight equally likely cases before hearing the clue. Each card represents one case.
+
+| Clue | Cases consistent with the clue | Chance of a guard |
+| --- | --- | --- |
+| Silence | 🟦 guard · ⬜ clear · ⬜ clear · ⬜ clear | $1/4$ |
+| Alarm | 🟦 guard · 🟦 guard · 🟦 guard · ⬜ clear | $3/4$ |
+
+Let $p$ be the chance of a guard after the clue. The shortcut's expected return is
+$3(1-p)-p = 3-4p$. Silence gives it 2 expected points, so take the shortcut. An alarm lowers
+it to 0, so take the detour. The lines cross at $p=1/2$, where the two plans score 1 point each.
+
+![The shortcut's expected return falls from 3 to −1 and crosses the detour at a 50% chance of a guard](6-post-training/shortcut-expectation.svg)
+[Chart source](6-post-training/shortcut-expectation.vega.json)
+
+Hold the clue fixed and flip the hidden guard. The planner should return the same ranking.
+The actual reward can change at settlement. An authorized clue can change the ranking.
+
 ## Match the learning method to the objective
 
 | Method | Training signal and decision | Evidence to check |
@@ -89,6 +112,13 @@ can represent private-information beliefs and economy or resource rules explicit
 | Outcome value | Predict terminal return from authorized features at a leaf. Freeze the policy while testing a new value fit. | Hold out entire games and openings. Check predictive loss and test actual plan selection with and without the new leaf. [AlphaZero](https://arxiv.org/abs/1712.01815) |
 | Self-play | Generate new experience against the same policy or a pool of frozen versions and baselines. Select outcomes, search targets, or rewards as the update signal. | Diverse games, actual parameter updates, and fresh comparisons against frozen external baselines. [AlphaZero](https://arxiv.org/abs/1712.01815) |
 | Reinforcement learning from human feedback | Collect human ratings or comparisons of plans or trajectories. Use the inferred reward or feedback in a reinforcement-learning update. | Show the judgments, the reward or update that uses them, retained checks for game strength, and held-out tests for the preference objective. [Deep reinforcement learning from human preferences](https://arxiv.org/abs/1706.03741) |
+
+Follow the training decision tree from the engine and candidate checks to the evidence you can
+train on. Search records, game results, move demonstrations, and human comparisons supply
+different labels.
+
+![Training decision tree from engine and candidate checks to imitation, preference learning, or strength experiments](6-post-training/policy-training-choice.svg)
+[PlantUML activity source](6-post-training/policy-training-choice.puml)
 
 Anchor the first trial to a shipped heuristic. Qualify a bounded search before paying to train a
 surrogate. Then test the proposer and value changes separately. In a three-way ladder, play each
@@ -111,6 +141,27 @@ Imitation, terminal-outcome training, and preference optimization answer differe
 Use method names for the actual update that produced the released weights. [Maia](https://arxiv.org/abs/2006.01855) ·
 [Deep reinforcement learning from human preferences](https://arxiv.org/abs/1706.03741)
 
+### One weight changes the decision
+
+Use $x=+1$ for silence and $x=-1$ for alarm. A one-weight ranker predicts the shortcut's
+advantage over the detour as $wx$. It takes the shortcut when that margin is positive.
+Use the expected advantage from the previous example as the teacher's label.
+
+For silence the label is $+1$. Start at $w=-1$, so the prediction is $-1$ and the ranker
+chooses the detour. The squared loss divided by two is $(wx-1)^2/2=2$. At $x=+1$ the
+loss slope in $w$ is $w-1=-2$. With a step size of $3/4$, subtract the slope times the step
+size to get $w'=-1-(3/4)(-2)=+1/2$.
+
+| Weight | Predicted margin in silence | Predicted margin under alarm |
+| --- | --- | --- |
+| $-1$ | $-1$ → detour | $+1$ → shortcut |
+| $+1/2$ | $+1/2$ → shortcut | $-1/2$ → detour |
+
+The update changes the choice in both contexts. Try adding the same observation score to both
+plans. Their score difference stays fixed. To reverse the order of these two plans, the
+observation must affect their scores differently.
+[Gradient descent lesson](https://www.3blue1brown.com/lessons/gradient-descent)
+
 ## Qualify the frozen opponent
 
 Reserve a held-out panel of distinct openings and initial resource configurations. Play each
@@ -125,8 +176,10 @@ Account for every scheduled game with an authoritative win, draw, loss, or a dis
 ineligible status. For a complete eligible head-to-head panel, score wins as one, draws as one
 half, and losses as zero. With mean score $s$, the logistic Elo estimate is
 $400\log_{10}(s/(1-s))$ for $0<s<1$. Resample opening pairs as units for an interval
-when pairs are independently sampled. Finite all-win or all-loss panels still require uncertainty
-reporting. Adjust for multiple comparisons when one experiment tests several superiority claims.
+when pairs are independently sampled. A raw resample can land at 0 or 1, especially for all-loss
+or all-win panels. Predeclare how the interval handles endpoint scores. Defer promotion when
+the method cannot supply a valid lower bound. Adjust for multiple comparisons when one experiment
+tests several superiority claims.
 Keep pair counts, relative score, and planning latency together. The estimate applies to the
 entrants, opening distribution, and budget under test. [Fishtest FAQ](https://github.com/official-stockfish/fishtest/wiki/Fishtest-FAQ) ·
 [Statistical reporting in deep reinforcement learning](https://arxiv.org/abs/2108.13264)
@@ -150,6 +203,27 @@ replay decoding against the settled game. Digests establish byte identity agains
 Reproduction also requires access to those inputs, and independent execution tests the result.
 [W3C PROV](https://www.w3.org/TR/prov-overview/) ·
 [Reproducibility and provenance](auditable-policy-learning.md#reproducibility-and-provenance-freeze-more-than-a-seed)
+
+### Two openings, four games
+
+Suppose the incumbent and challenger finish these games. Each row uses one held-out opening and
+the results are from the challenger's perspective.
+
+| Opening | Challenger in first seat | Challenger in second seat | Score |
+| --- | --- | --- | --- |
+| A | Win | Loss | $1+0=1$ |
+| B | Win | Draw | $1+1/2=1.5$ |
+
+The challenger scores $2.5/4=62.5\%$, or about $+89$ Elo before uncertainty. For a
+hand-check of pair resampling, draw two rows with replacement. Drawing A twice gives a 50%
+score. Drawing B twice gives 75%. The four-game fixture checks arithmetic.
+Promotion uses the predeclared sample size and confidence interval.
+
+If the second game on B times out, B is an incomplete pair. A gate that requires all pairs
+to finish keeps the incumbent. Follow the same gates for any eligibility or exposure failure.
+
+![Promotion decision tree checks paired game eligibility and comparator exposure before comparing an interval to the promotion margin](6-post-training/paired-policy-promotion.svg)
+[PlantUML activity source](6-post-training/paired-policy-promotion.puml)
 
 ## Deploy the same planner
 
@@ -193,3 +267,39 @@ evaluation. A human preference claim needs human judgments. A browser deployment
 actual game under the target runtime. Continue with the execution and training contracts in
 [Auditable Policy Learning](auditable-policy-learning.md) and experiment alternatives in the
 [decision workbook](auditable-policy-learning-decisions.md).
+
+## Reading map
+
+### Official documentation and project references
+
+- **OpenSpiel** walks through games, states, legal actions, and simultaneous moves.
+  Use it to compare engine and player APIs. [OpenSpiel documentation](https://openspiel.readthedocs.io/en/latest/concepts.html)
+- **Maia** publishes rating-targeted models and code for predicting human moves. Start here for
+  a concrete imitation baseline. [Maia project repository](https://github.com/CSSLab/maia-chess)
+- **Stockfish** documents the UCI commands for engine startup, position scoring, and stopping a
+  search. Fishtest groups two-game outcomes in a pentanomial model.
+  [UCI protocol](https://official-stockfish.github.io/docs/stockfish-wiki/UCI-Protocol-and-Stockfish-Commands.html) · [Fishtest Mathematics](https://github.com/official-stockfish/fishtest/wiki/Fishtest-Mathematics)
+- **Browser deployment** starts with how workers run, what shader precision WGSL provides,
+  and what model artifacts WebLLM expects. [HTML Workers](https://html.spec.whatwg.org/multipage/workers.html) · [WGSL](https://www.w3.org/TR/WGSL/) · [WebLLM documentation](https://webllm.mlc.ai/docs/)
+
+### Papers by problem
+
+- **Represent a game.** OpenSpiel describes how one framework represents imperfect information and
+  simultaneous moves. [Lanctot et al., OpenSpiel](https://arxiv.org/abs/1908.09453)
+- **Predict a person’s move.** Maia measures move-prediction accuracy by rating level.
+  [McIlroy-Young et al., Aligning Superhuman AI with Human Behavior](https://arxiv.org/abs/2006.01855)
+- **Learn from a search teacher.** Expert Iteration uses tree search to improve targets for an apprentice.
+  DAgger addresses the change in visited states when the learner makes its own decisions.
+  [Anthony et al., Thinking Fast and Slow with Deep Learning and Tree Search](https://arxiv.org/abs/1705.08439) · [Ross et al., DAgger](https://arxiv.org/abs/1011.0686)
+- **Learn from played games.** AlphaZero trains policy and value from self-play.
+  [Silver et al., Mastering Chess and Shogi by Self-Play](https://arxiv.org/abs/1712.01815)
+- **Learn a preference reward.** Christiano et al. use human comparisons of short behavior segments.
+  [Deep Reinforcement Learning from Human Preferences](https://arxiv.org/abs/1706.03741)
+- **Report uncertainty.** Agarwal et al. discuss how small samples can change conclusions and show
+  uncertainty-aware reporting. [Deep Reinforcement Learning at the Edge of the Statistical Precipice](https://arxiv.org/abs/2108.13264)
+
+### Visual lessons
+
+- Revisit the alarm cards as regions of a probability diagram. [3Blue1Brown on Bayes’ theorem](https://www.3blue1brown.com/lessons/bayes-theorem)
+- Trace the one-weight example on a parabola before moving to many parameters.
+  [3Blue1Brown on gradient descent](https://www.3blue1brown.com/lessons/gradient-descent)

@@ -1,0 +1,56 @@
+@startuml
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title Choose a policy training method
+' Paper: Thinking Fast and Slow with Deep Learning and Tree Search
+' URL: https://arxiv.org/abs/1705.08439
+' URL: https://arxiv.org/abs/2006.01855
+' URL: https://arxiv.org/abs/1706.03741
+' URL: https://arxiv.org/abs/1712.01815
+' Level: 6
+' purpose: Choose a training signal for an incomplete-information game.
+' covers: _spec/study-cases/incomplete-information-ml-primer.md
+!pragma useVerticalIf on
+
+start
+:Set a baseline and a learning objective; <<app>>
+if (Engine admission and observation\nisolation checks pass?) then (yes)
+  :Measure candidate coverage; <<app>>
+else (no)
+  :Repair the engine or observation boundary; <<error>>
+  stop
+endif
+
+if (Candidates cover the plans\nneeded for the objective?) then (yes)
+  :Select the training signal; <<app>>
+else (no)
+  :Expand candidate coverage and retest; <<error>>
+  stop
+endif
+
+if (Predict human moves?) then (yes)
+  :Imitate moves from the target cohort; <<app>>
+elseif (Learn elicited human preferences?) then (yes)
+  if (Preference comparisons available?) then (yes)
+    :Fit a reward model from comparisons\nand update the policy with reinforcement learning; <<app>>
+  else (no)
+    :Collect human comparisons; <<host>>
+    :Keep the incumbent; <<app>>
+    stop
+  endif
+else (Improve playing strength)
+  if (Qualified search exceeds\nthe deployment budget?) then (yes)
+    :Distill the search teacher into a faster policy; <<app>>
+  elseif (Short-horizon ranking is the bottleneck?) then (yes)
+    :Fit an outcome value model for search leaves; <<app>>
+  elseif (Limited trajectory coverage is the bottleneck?) then (yes)
+    :Collect diverse self-play games; <<app>>
+    :Update weights using outcome or search targets; <<app>>
+  else (Evidence is insufficient)
+    :Keep the incumbent and diagnose the bottleneck; <<app>>
+    stop
+  endif
+endif
+
+:Freeze the candidate and evaluate the\nchosen objective on held-out data or games; <<app>>
+stop
+@enduml

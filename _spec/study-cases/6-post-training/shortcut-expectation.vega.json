@@ -1,0 +1,72 @@
+{
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "description": "Illustrative expected returns for the fogged shortcut and safe detour in the ML primer.",
+  "usermeta": {
+    "level": 6,
+    "reference": "https://www.3blue1brown.com/lessons/bayes-theorem"
+  },
+  "width": 460,
+  "height": 218,
+  "encoding": {
+    "x": {
+      "field": "guardProbability",
+      "type": "quantitative",
+      "scale": { "domain": [0, 1] },
+      "axis": { "title": "Chance of a guard", "format": ".0%", "values": [0, 0.25, 0.5, 0.75, 1] }
+    },
+    "y": {
+      "field": "points",
+      "type": "quantitative",
+      "scale": { "domain": [-1.2, 3.2], "nice": false },
+      "axis": { "title": "Expected points", "values": [-1, 0, 1, 2, 3] }
+    }
+  },
+  "layer": [
+    {
+      "data": { "values": [{ "guardProbability": 0.5 }] },
+      "mark": { "type": "rule", "color": "#585858", "strokeDash": [2, 4] },
+      "encoding": { "y": { "datum": -1.2 }, "y2": { "datum": 3.2 } }
+    },
+    {
+      "data": {
+        "values": [
+          { "route": "Shortcut", "guardProbability": 0, "points": 3 },
+          { "route": "Shortcut", "guardProbability": 1, "points": -1 },
+          { "route": "Detour", "guardProbability": 0, "points": 1 },
+          { "route": "Detour", "guardProbability": 1, "points": 1 }
+        ]
+      },
+      "mark": { "type": "line", "strokeWidth": 3 },
+      "encoding": {
+        "color": {
+          "field": "route",
+          "type": "nominal",
+          "scale": { "domain": ["Shortcut", "Detour"], "range": ["#005F7F", "#818D00"] },
+          "legend": { "title": null, "orient": "bottom" }
+        },
+        "strokeDash": {
+          "field": "route",
+          "type": "nominal",
+          "scale": { "domain": ["Shortcut", "Detour"], "range": [[1, 0], [8, 4]] },
+          "legend": { "title": null, "orient": "bottom" }
+        }
+      }
+    },
+    {
+      "data": {
+        "values": [
+          { "guardProbability": 0.25, "points": 2, "label": "Silence" },
+          { "guardProbability": 0.5, "points": 1, "label": "Tie" },
+          { "guardProbability": 0.75, "points": 0, "label": "Alarm" }
+        ]
+      },
+      "layer": [
+        { "mark": { "type": "point", "size": 60, "filled": true, "color": "#181818" } },
+        {
+          "mark": { "type": "text", "dy": -14, "fontSize": 12, "color": "#181818" },
+          "encoding": { "text": { "field": "label" } }
+        }
+      ]
+    }
+  ]
+}

@@ -29,6 +29,12 @@ Decision record
 Record: option + owner + contract version + rejection evidence
 ```
 
+For a game example before making these choices, follow the shortcut under fog. Then apply the
+training and promotion trees to its observed states and paired results.
+[Worked example](incomplete-information-ml-primer.md#a-shortcut-under-fog) ·
+[Training choice](6-post-training/policy-training-choice.puml) ·
+[Promotion gate](6-post-training/paired-policy-promotion.puml)
+
 ### Terms used below
 
 | Term | Meaning |
