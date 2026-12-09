@@ -912,7 +912,7 @@ opponent for a game with simultaneous planning and incomplete information.
 
 Expected background is state machines and basic probability. Work through the sections to define a
 valid observation and action contract, choose a training objective, and test a frozen policy against
-an actual comparator. The examples are hypothetical.
+an actual comparator. The StarChess worked case reports measured results from two planner changes.
 
 ## Start with the game engine
 
@@ -1127,8 +1127,64 @@ Promotion uses the predeclared sample size and confidence interval.
 If the second game on B times out, B is an incomplete pair. A gate that requires all pairs
 to finish keeps the incumbent. Follow the same gates for any eligibility or exposure failure.
 
-![Promotion decision tree checks paired game eligibility and comparator exposure before comparing an interval to the promotion margin](6-post-training/paired-policy-promotion.svg)
+![Promotion decision tree checks panel eligibility, the point estimate, and the confidence lower bound](6-post-training/paired-policy-promotion.svg)
 [PlantUML activity source](6-post-training/paired-policy-promotion.puml)
+
+## Worked case with two StarChess reinforcements
+
+StarChess admits both players' queues from the same planning window and resolves them together.
+Before-move gas actions (`B`) can deploy a blocker or advance a Marine. Classical actions (`C`)
+resolve attacks and movement. After-move gas actions (`F`) can use the resulting position.
+The engine applies Command Center checks at turn-open and decides the outcome. Each player
+receives its own fog-filtered view of the events. The planner retains a legally witnessed
+sighting after the unit leaves view and uses it to estimate possible locations.
+[Turn resolution](https://github.com/proveo-ca/chess-coach/blob/84369c126ec74d72600ae967a2811d087b3b77ef/packages/starchess-core/src/resolve/submit-turn.ts) ·
+[Observation history](https://github.com/proveo-ca/chess-coach/blob/84369c126ec74d72600ae967a2811d087b3b77ef/packages/starchess-ml/src/observation-history.ts)
+
+### Reinforcement 1 applies tutorial tactics
+
+Human play exposed missed tutorial decisions. The combined profile avoids visible hostile mines,
+offers a gas step followed by a capture when a Marine can remove a threat to its Command Center,
+and values a Hoverbike mine on a plausible Tank approach. In the one-hit-point defense fixture,
+the useful gas action takes a higher-value Hoverbike and preserves the last hit point. The
+fixtures grade the settled result and check that hidden-mine variants give the same plan.
+[Tutorial fixture tests](https://github.com/proveo-ca/chess-coach/blob/798b115803c610b77e0edade3a2c8bf4cfd4a52b/tooling/ml/series/tutorial-curriculum.test.ts) ·
+[Hidden-mine test](https://github.com/proveo-ca/chess-coach/blob/798b115803c610b77e0edade3a2c8bf4cfd4a52b/packages/starchess-ml/tests/planning-profiles.test.ts)
+
+### Reinforcement 2 defends a remembered promotion route
+
+A Marine briefly appeared on `g6` during resolution and disappeared into fog on `g7`. The
+next planning input carried `g7` as its possible location. The defending side had two minerals
+and one gas. A one-mineral Marine deployed on `f8` could shield the Command Center on `e8` from
+the promoted BattleShip on `g8`. The ordinary proposals omitted that legal back-rank deploy.
+The existing search preferred the shield when given the option.
+
+The second profile adds the affordable shield and a mine-and-hop option for a Hoverbike
+already on the runner's route. One fixture stages the bike on `g7`. It drops a mine and hops
+away, and the Marine's following advance triggers the mine before it can promote. The search
+compares holding and advancing through the same following turn-open. Chromium also verifies
+that the live worker deploys the shield and preserves the Command Center's hit points.
+[Promotion defense tests](https://github.com/proveo-ca/chess-coach/blob/84369c126ec74d72600ae967a2811d087b3b77ef/packages/starchess-ml/tests/promotion-defense.test.ts) ·
+[Browser test](https://github.com/proveo-ca/chess-coach/blob/84369c126ec74d72600ae967a2811d087b3b77ef/apps/e2e/tests/starchess/starchess-ml-opponent.spec.ts)
+
+### Paired Elo results
+
+Both trials used the same frozen Float64 weights. The planner changed which actions it offered
+and how it evaluated their consequences. The headless ladder played each fresh opening twice
+with swapped colors and gave each planner 500 ms per decision after constructing its recipient
+observation. It resampled whole opening pairs for the 95% interval. All declared games finished
+without fallback. The gate required a point estimate of at least +25 Elo and a lower bound above
+zero. [Ladder implementation](https://github.com/proveo-ca/chess-coach/blob/84369c126ec74d72600ae967a2811d087b3b77ef/tooling/ml/series/tutorial-ladder.ts)
+
+| Challenger | Incumbent | Opening pairs | Wins–draws–losses | Elo estimate | Paired 95% interval |
+| --- | --- | --- | --- | --- | --- |
+| Combined tutorial tactics | Historical frozen planner | 505 | 597–40–373 | +78.3 | +59.4 to +98.5 |
+| Promotion defense | Combined tutorial tactics | 215 | 213–25–192 | +17.0 | −1.6 to +35.6 |
+
+The combined tutorial profile cleared the gate. Promotion defense had a positive point
+estimate and an inconclusive paired interval. The Executor explicitly enabled the measured
+promotion-defense profile for human play. Single Player and Arena use that profile with the
+same frozen checkpoint. [Qualification and release record](https://github.com/proveo-ca/chess-coach/blob/84369c126ec74d72600ae967a2811d087b3b77ef/_spec/ml-tutorial-curriculum.puml)
 
 ## Deploy the same planner
 
@@ -5877,7 +5933,7 @@ title Paired promotion gate for a learned opponent
 
 start
 :Freeze incumbent and challenger identities; <<db>>
-:Predeclare held-out openings, pair count, eligibility,\ninterval method and improvement threshold; <<db>>
+:Predeclare held-out openings, pair count, eligibility,\ninterval method, minimum point estimate,\nand confidence lower-bound threshold; <<db>>
 :Set the same elapsed time budget for each seat,\nfrom observation through final plan; <<app>>
 :Warm up on separate openings; <<app>>
 :Play each held-out opening twice\nwith colors exchanged; <<app>>
@@ -5885,7 +5941,7 @@ start
 
 if (Panel meets eligibility, pair count\nand comparator exposure requirements?) then (yes)
   :Estimate the rating interval with the\npredeclared method using whole opening pairs; <<app>>
-  if (A valid lower bound exceeds\nthe improvement threshold?) then (yes)
+  if (The point estimate meets its minimum\nand the valid lower bound exceeds its threshold?) then (yes)
     :Advance the challenger to target runtime checks; <<app>>
     stop
   else (no)

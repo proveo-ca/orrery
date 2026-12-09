@@ -10,7 +10,7 @@ title Paired promotion gate for a learned opponent
 
 start
 :Freeze incumbent and challenger identities; <<db>>
-:Predeclare held-out openings, pair count, eligibility,\ninterval method and improvement threshold; <<db>>
+:Predeclare held-out openings, pair count, eligibility,\ninterval method, minimum point estimate,\nand confidence lower-bound threshold; <<db>>
 :Set the same elapsed time budget for each seat,\nfrom observation through final plan; <<app>>
 :Warm up on separate openings; <<app>>
 :Play each held-out opening twice\nwith colors exchanged; <<app>>
@@ -18,7 +18,7 @@ start
 
 if (Panel meets eligibility, pair count\nand comparator exposure requirements?) then (yes)
   :Estimate the rating interval with the\npredeclared method using whole opening pairs; <<app>>
-  if (A valid lower bound exceeds\nthe improvement threshold?) then (yes)
+  if (The point estimate meets its minimum\nand the valid lower bound exceeds its threshold?) then (yes)
     :Advance the challenger to target runtime checks; <<app>>
     stop
   else (no)
