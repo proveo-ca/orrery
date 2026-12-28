@@ -12,7 +12,7 @@ FIXTURE_REPO="$SCRIPTS_DIR/fixtures/build-llm-context/repo"
 GOLDEN_DIR="$SCRIPTS_DIR/fixtures/build-llm-context/golden"
 
 # Normalized (self-ref-neutral) SHA-256 of golden payloads
-EXPECTED_LLMS_SHA256='48c5553330c46f34eeba29f18941e132efe7ca147339a3c9a79b0136800ffcfa'
+EXPECTED_LLMS_SHA256='3dce9ac1537b25be97a47b7215b444769e2ca23ee0db960d7da138335bf43af8'
 EXPECTED_FULL_SHA256='5cf9ac070e7e9b28fe887fa05dc1993ad90072f14133e38e5df65ef892857c14'
 
 die() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }

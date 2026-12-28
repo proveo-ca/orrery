@@ -179,7 +179,7 @@ Prefer the linked sources below over rendered `.svg` files. For a single pre-exp
 
 ## Start here
 - [README](README.md): what orrery is, the layout, the project list, submodule setup, and how to consume this repo as context
-- [Capability ladder](_spec/study-cases/README.md): organizing model -- demand-side funnel and build-side study map (encoding depth x autonomy)
+- [Capability ladder](_spec/study-cases/README.md): organizing model -- consumer funnel, builder hill climb and study map
 - [Authoring & sourcing rules](_spec/CONTRIBUTING.md): diagram conventions, themes, role stereotypes, `' Level:` headers, sourcing
 - [Cross-cutting summary](_spec/study-cases/summary.md): the field at a glance
 - [Context & retrieval](_spec/study-cases/context-and-retrieval.md): context-engineering bibliography
@@ -191,6 +191,7 @@ Prefer the linked sources below over rendered `.svg` files. For a single pre-exp
 
 ## Overview diagrams
 - [Business-needs funnel](_spec/overview/business-needs-funnel.puml): demand-side -- how a request walks down the capability ladder
+- [Builder hill climb](_spec/overview/builder-hill-climb.puml): bottom-up -- what to test before climbing each level
 - [Study map](_spec/overview/study-map.vega.json): build-side -- same tiers on encoding depth x autonomy
 
 HDR

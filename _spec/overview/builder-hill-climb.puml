@@ -1,0 +1,61 @@
+@startuml
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+' Source: ../study-cases/README.md (How builders decide when to climb)
+' Companion: business-needs-funnel.puml
+title Capability Ladder — how builders decide when to climb
+skinparam componentStyle rectangle
+!define ARROW_CLIMB -[#585858,bold]up->
+
+component "Level 1 — Human expert"                      as L1 <<host>>
+component "Level 2 — Single prompts (skills)"           as L2 <<app>>
+component "Level 3 — Meta-prompt loops"                 as L3 <<app>>
+component "Level 4 — Harness (workflow orchestration)"  as L4 <<app>>
+component "Level 5 — Supervised fine-tuning (SFT)"      as L5 <<app>>
+component "Level 6 — RL post-training (reward loop)"    as L6 <<app>>
+component "Level 7 — Custom model (WSP)"                as L7 <<app>>
+
+L1 ARROW_CLIMB L2 : Can we express a recurring decision as a rule?
+L2 ARROW_CLIMB L3 : Can a second pass catch first-pass mistakes?
+L3 ARROW_CLIMB L4 : Does the decision need live evidence or tools?
+L4 ARROW_CLIMB L5 : Can labeled examples fix persistent errors?
+L5 ARROW_CLIMB L6 : Can we reward outcomes that labels miss?
+L6 ARROW_CLIMB L7 : Can we write the desired behavior into weights?
+
+note right of L1
+  **Establish a baseline**
+  Compare independent expert decisions.
+  Record disagreements and acceptable answers.
+end note
+note right of L2
+  **Encode the rule**
+  Score unseen cases and boundary conditions.
+  Keep the expert decisions for comparison.
+end note
+note right of L3
+  **Review the first answer**
+  Count mistakes fixed and mistakes introduced.
+  Measure the cost of the extra pass.
+end note
+note right of L4
+  **Orchestrate the workflow**
+  Replay stale inputs and missed deadlines.
+  Check every action against its permissions.
+end note
+note right of L5
+  **Learn from a fixed dataset**
+  Compare with the frozen workflow on later
+  cases excluded from training.
+end note
+note right of L6
+  **Update weights from rewards**
+  Test for reward exploitation. Measure real
+  outcomes with an independent evaluator.
+end note
+note right of L7
+  **Weight-space programming (WSP)**
+  Write weights directly or have a larger model
+  write a smaller model's weights. Verify its
+  behavior against a reference implementation.
+end note
+footer Start at Level 1. Keep earlier tests. Climb only when the gain justifies the cost and risk.
+@enduml
