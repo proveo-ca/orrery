@@ -1,11 +1,12 @@
 # Study-cases — the capability ladder
 
 The study-cases learning surface maps how agent/LLM systems are built. Its organizing axis is a
-**7-level capability ladder** for deciding *at what level a business request should be solved*. Two
+**7-level capability ladder** for deciding *at what level a business request should be solved*. Three
 views share the same seven tiers:
 
 - **The funnel (demand-side)** — how business needs force a *supplier* down from the aspirational top
   (a custom model) to whatever rung actually clears the bar. A decision procedure.
+- **The hill climb (builder)** — start with expert decisions and test whether each change earns its cost.
 - **The study map (build-side)** — the same tiers on a 2D plane: *encoding depth* (prompt → scaffold →
   weights) × *autonomy* (baseline → HITL → supervised → autonomous). A learning map.
 
@@ -15,7 +16,7 @@ views share the same seven tiers:
 > subfolders inside the large `4-harness/` tier (`governance/`, `evidence-and-durability/`,
 > `meta-orchestration/`, `self-improving/`, `applied/`, plus the migrated `anti-framework/` and
 > `framework/`), and `_substrate/` for substrate that's orthogonal to the ladder. Cross-cutting
-> overviews (`summary.md`, `_essentials.puml`, `context-and-retrieval.md`) stay at the root; the two
+> overviews (`summary.md`, `_essentials.puml`, `context-and-retrieval.md`) stay at the root; the three
 > ladder diagrams live in [`../overview/`](../overview/). Each file also declares its tier in a
 > `' Level:` header (see [`../CONTRIBUTING.md`](../CONTRIBUTING.md)).
 
@@ -45,6 +46,15 @@ change the *weights*.
 
 ## How builders decide when to climb
 
+![Builder hill climb from human expertise up to direct weight authoring](../overview/builder-hill-climb.svg)
+
+[PlantUML source](../overview/builder-hill-climb.puml) · Read from the bottom up.
+
+At L7 the builder can use **weight-space programming (WSP)**. A person writes
+the weights directly or directs a larger model to write the weights of a
+smaller one. Test the resulting network against the intended behavior. The
+consumer funnel also includes custom models trained from scratch at L7.
+
 The [levels](#the-levels) classify what a builder changes. A climb is an
 experiment. A higher number guarantees neither a better decision nor more
 authority. A team can improve a skill many times, skip a level, or return
@@ -65,7 +75,7 @@ Repeated tuning turns a test set into development data.
 | 4 · Harness | Timely completion, safe stops and unauthorized actions | Replay a kickoff during a refresh. The review must discard the stale proposal and make zero writes to the lineup. |
 | 5 · Fixed-data tuning | Generalization beyond the training period | Train on earlier weeks. Compare against the frozen harness on later weeks without leaking final scores into inputs. |
 | 6 · Reward-driven training | Independent outcomes and attempts to exploit the reward | A policy can avoid all bad swaps by never acting. Compare points against standing pat and test missed opportunities. |
-| 7 · Custom model | Transfer and full lifecycle cost against the strongest available alternative | Hold out leagues with different scoring rules. Does training from scratch repay its cost across them? |
+| 7 · Custom model (WSP) | Verify authored weights against a reference program and measure transfer cost. | Can a small network reproduce the eligibility rules across leagues, including the exact two-point boundary? |
 
 **Example verdict.** A second pass fixes three mistakes and creates four
 on previously correct cases. With equal error costs, keep the single pass.
@@ -83,7 +93,7 @@ even when only one component changes.
 
 | Level | Name | What it is | Generic market baseline | Boundary below it | Dir |
 | --- | --- | --- | --- | --- | --- |
-| **7** | Custom model | Train the neural network from scratch; you own the data and the architecture | Frontier foundation models trained from scratch (Opus- / GLM-class) | _entry: "can the model one-shot it?"_ | — |
+| **7** | Custom model | Design the model and train it from scratch or author its weights directly | Frontier foundation models trained from scratch (Opus- / GLM-class) | _entry: "can the model one-shot it?"_ | — |
 | **6** | RL post-training | Update weights against a **reward / eval loop you own** — RLVR, RFT, or SFT on loop-generated data | OpenAI RFT; DeepSeek-R1; Tülu 3 | needs cheaper / faster / safer / more accurate | `6-post-training/` |
 | **5** | Supervised fine-tuning | Adapt open weights to a **fixed dataset you own** (LoRA / SFT) | Domain models on HuggingFace; Med-PaLM; FinGPT | a reward loop is overkill — a labeled dataset suffices | `5-fine-tuned/` |
 | **4** | Harness (workflow orchestration) | **Ground the model in tools / data / integrations**, own authority + evidence, orchestrate multi-step work — incl. **self-improving harnesses** (frozen weights) | Claude Cowork; Copilot Studio + Agent 365; AgentKit; LangGraph; Devin / Factory (coding) | don't retrain — ground & orchestrate a frozen model | `4-harness/` (`governance/`, `evidence-and-durability/`, `meta-orchestration/`, `self-improving/`, `applied/`, `anti-framework/`, `framework/`) |

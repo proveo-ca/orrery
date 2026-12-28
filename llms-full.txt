@@ -25,7 +25,7 @@ systems are built.
 ## What's here
 
 - **`_spec/` — the learning surface.** A vendor-neutral, *sourced* map of the agent/LLM field: a
-  7-level **capability ladder** (two views — a demand-side funnel and a build-side study map), plus
+  7-level **capability ladder** (consumer funnel, builder climb and study map), plus
   **study-cases** of canonical techniques and products, each tied to a primary source.
 - **`projects/` — the constellation.** Five independent apps, each a Git submodule tracking its own
   `main`. There is no root workspace and no cross-project task graph — `cd` in and use that project's
@@ -35,7 +35,7 @@ systems are built.
 
 ```
 _spec/             Shared learning surface (the root owns this)
-  overview/          The two ladder diagrams: business-needs-funnel.puml + study-map.vega.json → .svg
+  overview/          Funnel, builder climb and study map with their SVG renders
   study-cases/       The field, organized by capability level (3-meta-prompt-loops/ … 6-post-training/, _substrate/)
   themes/            Vendored proveo identity themes (Mermaid, Vega-Lite); PlantUML is remote-included
   CONTRIBUTING.md    Diagram + sourcing conventions
@@ -86,12 +86,13 @@ That ships procedural conventions — not the curriculum itself. Pair it with `l
 ## The capability ladder
 
 `_spec/` organizes the field by **at what level a business request should be solved** — from a human
-baseline up to a custom-trained model. Full write-up in
-[`_spec/study-cases/README.md`](_spec/study-cases/README.md); the two views:
+baseline up to a custom model. Full write-up in
+[`_spec/study-cases/README.md`](_spec/study-cases/README.md).
 
 | View | What it answers | Diagram |
 | --- | --- | --- |
 | **Demand-side funnel** | "which rung do we build/buy?" — business needs walk a request down from the aspirational top to the rung that clears the bar | [`business-needs-funnel.svg`](_spec/overview/business-needs-funnel.svg) |
+| **Builder hill climb** | What would justify moving up one level, and how do we test the result? | [`builder-hill-climb.svg`](_spec/overview/builder-hill-climb.svg) |
 | **Build-side study map** | "what do I go learn, and how do the tiers differ?" — the same tiers on a 2D plane: **encoding depth × autonomy** | [`study-map.svg`](_spec/overview/study-map.svg) |
 
 [How builders decide when to climb](_spec/study-cases/README.md#how-builders-decide-when-to-climb) walks through a weekly lineup review and the evidence each level adds.
@@ -366,11 +367,12 @@ FILE: _spec/study-cases/README.md
 # Study-cases — the capability ladder
 
 The study-cases learning surface maps how agent/LLM systems are built. Its organizing axis is a
-**7-level capability ladder** for deciding *at what level a business request should be solved*. Two
+**7-level capability ladder** for deciding *at what level a business request should be solved*. Three
 views share the same seven tiers:
 
 - **The funnel (demand-side)** — how business needs force a *supplier* down from the aspirational top
   (a custom model) to whatever rung actually clears the bar. A decision procedure.
+- **The hill climb (builder)** — start with expert decisions and test whether each change earns its cost.
 - **The study map (build-side)** — the same tiers on a 2D plane: *encoding depth* (prompt → scaffold →
   weights) × *autonomy* (baseline → HITL → supervised → autonomous). A learning map.
 
@@ -380,7 +382,7 @@ views share the same seven tiers:
 > subfolders inside the large `4-harness/` tier (`governance/`, `evidence-and-durability/`,
 > `meta-orchestration/`, `self-improving/`, `applied/`, plus the migrated `anti-framework/` and
 > `framework/`), and `_substrate/` for substrate that's orthogonal to the ladder. Cross-cutting
-> overviews (`summary.md`, `_essentials.puml`, `context-and-retrieval.md`) stay at the root; the two
+> overviews (`summary.md`, `_essentials.puml`, `context-and-retrieval.md`) stay at the root; the three
 > ladder diagrams live in [`../overview/`](../overview/). Each file also declares its tier in a
 > `' Level:` header (see [`../CONTRIBUTING.md`](../CONTRIBUTING.md)).
 
@@ -410,6 +412,15 @@ change the *weights*.
 
 ## How builders decide when to climb
 
+![Builder hill climb from human expertise up to direct weight authoring](../overview/builder-hill-climb.svg)
+
+[PlantUML source](../overview/builder-hill-climb.puml) · Read from the bottom up.
+
+At L7 the builder can use **weight-space programming (WSP)**. A person writes
+the weights directly or directs a larger model to write the weights of a
+smaller one. Test the resulting network against the intended behavior. The
+consumer funnel also includes custom models trained from scratch at L7.
+
 The [levels](#the-levels) classify what a builder changes. A climb is an
 experiment. A higher number guarantees neither a better decision nor more
 authority. A team can improve a skill many times, skip a level, or return
@@ -430,7 +441,7 @@ Repeated tuning turns a test set into development data.
 | 4 · Harness | Timely completion, safe stops and unauthorized actions | Replay a kickoff during a refresh. The review must discard the stale proposal and make zero writes to the lineup. |
 | 5 · Fixed-data tuning | Generalization beyond the training period | Train on earlier weeks. Compare against the frozen harness on later weeks without leaking final scores into inputs. |
 | 6 · Reward-driven training | Independent outcomes and attempts to exploit the reward | A policy can avoid all bad swaps by never acting. Compare points against standing pat and test missed opportunities. |
-| 7 · Custom model | Transfer and full lifecycle cost against the strongest available alternative | Hold out leagues with different scoring rules. Does training from scratch repay its cost across them? |
+| 7 · Custom model (WSP) | Verify authored weights against a reference program and measure transfer cost. | Can a small network reproduce the eligibility rules across leagues, including the exact two-point boundary? |
 
 **Example verdict.** A second pass fixes three mistakes and creates four
 on previously correct cases. With equal error costs, keep the single pass.
@@ -448,7 +459,7 @@ even when only one component changes.
 
 | Level | Name | What it is | Generic market baseline | Boundary below it | Dir |
 | --- | --- | --- | --- | --- | --- |
-| **7** | Custom model | Train the neural network from scratch; you own the data and the architecture | Frontier foundation models trained from scratch (Opus- / GLM-class) | _entry: "can the model one-shot it?"_ | — |
+| **7** | Custom model | Design the model and train it from scratch or author its weights directly | Frontier foundation models trained from scratch (Opus- / GLM-class) | _entry: "can the model one-shot it?"_ | — |
 | **6** | RL post-training | Update weights against a **reward / eval loop you own** — RLVR, RFT, or SFT on loop-generated data | OpenAI RFT; DeepSeek-R1; Tülu 3 | needs cheaper / faster / safer / more accurate | `6-post-training/` |
 | **5** | Supervised fine-tuning | Adapt open weights to a **fixed dataset you own** (LoRA / SFT) | Domain models on HuggingFace; Med-PaLM; FinGPT | a reward loop is overkill — a labeled dataset suffices | `5-fine-tuned/` |
 | **4** | Harness (workflow orchestration) | **Ground the model in tools / data / integrations**, own authority + evidence, orchestrate multi-step work — incl. **self-improving harnesses** (frozen weights) | Claude Cowork; Copilot Studio + Agent 365; AgentKit; LangGraph; Devin / Factory (coding) | don't retrain — ground & orchestrate a frozen model | `4-harness/` (`governance/`, `evidence-and-durability/`, `meta-orchestration/`, `self-improving/`, `applied/`, `anti-framework/`, `framework/`) |
@@ -1581,6 +1592,73 @@ vl2png path/to/chart.vega.json path/to/chart.png    # needs node-canvas native l
 | PlantUML | `brew install plantuml` | `plantuml -checkonly f.puml` | `plantuml -tsvg f.puml` | remote `!include` |
 | Mermaid | `npm i -g @mermaid-js/mermaid-cli` | (renders inline; no checker) | `mmdc -i f.mmd -o f.svg` | vendored `%%{init}%%` |
 | Vega-Lite | `npm i -g vega-cli vega-lite` | (JSON schema) | `vl2svg f.vega.json f.svg` | vendored `config` |
+
+
+========================================================================
+FILE: _spec/overview/builder-hill-climb.puml
+========================================================================
+
+@startuml
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+' Source: ../study-cases/README.md (How builders decide when to climb)
+' Companion: business-needs-funnel.puml
+title Capability Ladder — how builders decide when to climb
+skinparam componentStyle rectangle
+!define ARROW_CLIMB -[#585858,bold]up->
+
+component "Level 1 — Human expert"                      as L1 <<host>>
+component "Level 2 — Single prompts (skills)"           as L2 <<app>>
+component "Level 3 — Meta-prompt loops"                 as L3 <<app>>
+component "Level 4 — Harness (workflow orchestration)"  as L4 <<app>>
+component "Level 5 — Supervised fine-tuning (SFT)"      as L5 <<app>>
+component "Level 6 — RL post-training (reward loop)"    as L6 <<app>>
+component "Level 7 — Custom model (WSP)"                as L7 <<app>>
+
+L1 ARROW_CLIMB L2 : Can we express a recurring decision as a rule?
+L2 ARROW_CLIMB L3 : Can a second pass catch first-pass mistakes?
+L3 ARROW_CLIMB L4 : Does the decision need live evidence or tools?
+L4 ARROW_CLIMB L5 : Can labeled examples fix persistent errors?
+L5 ARROW_CLIMB L6 : Can we reward outcomes that labels miss?
+L6 ARROW_CLIMB L7 : Can we write the desired behavior into weights?
+
+note right of L1
+  **Establish a baseline**
+  Compare independent expert decisions.
+  Record disagreements and acceptable answers.
+end note
+note right of L2
+  **Encode the rule**
+  Score unseen cases and boundary conditions.
+  Keep the expert decisions for comparison.
+end note
+note right of L3
+  **Review the first answer**
+  Count mistakes fixed and mistakes introduced.
+  Measure the cost of the extra pass.
+end note
+note right of L4
+  **Orchestrate the workflow**
+  Replay stale inputs and missed deadlines.
+  Check every action against its permissions.
+end note
+note right of L5
+  **Learn from a fixed dataset**
+  Compare with the frozen workflow on later
+  cases excluded from training.
+end note
+note right of L6
+  **Update weights from rewards**
+  Test for reward exploitation. Measure real
+  outcomes with an independent evaluator.
+end note
+note right of L7
+  **Weight-space programming (WSP)**
+  Write weights directly or have a larger model
+  write a smaller model's weights. Verify its
+  behavior against a reference implementation.
+end note
+footer Start at Level 1. Keep earlier tests. Climb only when the gain justifies the cost and risk.
+@enduml
 
 
 ========================================================================

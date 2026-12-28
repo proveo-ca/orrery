@@ -12,7 +12,7 @@ systems are built.
 ## What's here
 
 - **`_spec/` — the learning surface.** A vendor-neutral, *sourced* map of the agent/LLM field: a
-  7-level **capability ladder** (two views — a demand-side funnel and a build-side study map), plus
+  7-level **capability ladder** (consumer funnel, builder climb and study map), plus
   **study-cases** of canonical techniques and products, each tied to a primary source.
 - **`projects/` — the constellation.** Five independent apps, each a Git submodule tracking its own
   `main`. There is no root workspace and no cross-project task graph — `cd` in and use that project's
@@ -22,7 +22,7 @@ systems are built.
 
 ```
 _spec/             Shared learning surface (the root owns this)
-  overview/          The two ladder diagrams: business-needs-funnel.puml + study-map.vega.json → .svg
+  overview/          Funnel, builder climb and study map with their SVG renders
   study-cases/       The field, organized by capability level (3-meta-prompt-loops/ … 6-post-training/, _substrate/)
   themes/            Vendored proveo identity themes (Mermaid, Vega-Lite); PlantUML is remote-included
   CONTRIBUTING.md    Diagram + sourcing conventions
@@ -73,12 +73,13 @@ That ships procedural conventions — not the curriculum itself. Pair it with `l
 ## The capability ladder
 
 `_spec/` organizes the field by **at what level a business request should be solved** — from a human
-baseline up to a custom-trained model. Full write-up in
-[`_spec/study-cases/README.md`](_spec/study-cases/README.md); the two views:
+baseline up to a custom model. Full write-up in
+[`_spec/study-cases/README.md`](_spec/study-cases/README.md).
 
 | View | What it answers | Diagram |
 | --- | --- | --- |
 | **Demand-side funnel** | "which rung do we build/buy?" — business needs walk a request down from the aspirational top to the rung that clears the bar | [`business-needs-funnel.svg`](_spec/overview/business-needs-funnel.svg) |
+| **Builder hill climb** | What would justify moving up one level, and how do we test the result? | [`builder-hill-climb.svg`](_spec/overview/builder-hill-climb.svg) |
 | **Build-side study map** | "what do I go learn, and how do the tiers differ?" — the same tiers on a 2D plane: **encoding depth × autonomy** | [`study-map.svg`](_spec/overview/study-map.svg) |
 
 [How builders decide when to climb](_spec/study-cases/README.md#how-builders-decide-when-to-climb) walks through a weekly lineup review and the evidence each level adds.
