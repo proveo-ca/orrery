@@ -43,6 +43,42 @@ change the *weights*.
 
 *Diagram source: [`study-map.vega.json`](../overview/study-map.vega.json) — render with `vl2svg study-map.vega.json study-map.svg` (theme: `_spec/themes/proveo.vega.json`).*
 
+## How builders decide when to climb
+
+The [levels](#the-levels) classify what a builder changes. A climb is an
+experiment. A higher number guarantees neither a better decision nor more
+authority. A team can improve a skill many times, skip a level, or return
+to a simpler system. Human approval can remain at every level.
+
+**Find a recurring failure → change one thing → replay both versions →
+keep, revise or revert.** Before the trial, choose a minimum useful gain,
+a cost ceiling, a deadline and actions that must never occur. Give both
+versions the same information cutoff and permissions. Keep old tests,
+add a case for the failure, and reserve fresh cases for the decision.
+Repeated tuning turns a test set into development data.
+
+| Level | New evidence to collect | Example from a weekly fantasy lineup review |
+| --- | --- | --- |
+| 1 · Expert | Independent decisions, disagreements and acceptable alternatives | Two managers label eligible replacements before kickoff. Resolve ambiguous rules separately. |
+| 2 · Skill | Agreement on unseen examples and boundary errors | A healthy replacement qualifies exactly 2.00 points behind a questionable starter. At 2.01 the starter stays. |
+| 3 · Loop | Corrections and newly introduced errors per extra pass | Compare the first and revised lineup on the same roster. Count duplicate assignments introduced as well as removed. |
+| 4 · Harness | Timely completion, safe stops and unauthorized actions | Replay a kickoff during a refresh. The review must discard the stale proposal and make zero writes to the lineup. |
+| 5 · Fixed-data tuning | Generalization beyond the training period | Train on earlier weeks. Compare against the frozen harness on later weeks without leaking final scores into inputs. |
+| 6 · Reward-driven training | Independent outcomes and attempts to exploit the reward | A policy can avoid all bad swaps by never acting. Compare points against standing pat and test missed opportunities. |
+| 7 · Custom model | Transfer and full lifecycle cost against the strongest available alternative | Hold out leagues with different scoring rules. Does training from scratch repay its cost across them? |
+
+**Example verdict.** A second pass fixes three mistakes and creates four
+on previously correct cases. With equal error costs, keep the single pass.
+If one new mistake violates a lock, reject the candidate even if its average
+score rises. When the evidence is too sparse to distinguish the versions,
+keep collecting paired observations. Report results by week so a single
+game shared by many players cannot masquerade as many independent trials.
+
+Scoring a workflow or editing its prompt leaves weights frozen. The
+[reward loop](6-post-training/rl-verifiable-rewards.puml) enters L6 when
+its feedback drives weight updates. Evaluate the deployed combination
+even when only one component changes.
+
 ## The levels
 
 | Level | Name | What it is | Generic market baseline | Boundary below it | Dir |
